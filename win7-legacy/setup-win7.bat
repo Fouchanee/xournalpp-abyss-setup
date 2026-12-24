@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Xournal++ Dracula Setup - Windows 7 Legacy Edition (by Fouchane)
+title ABYSS // Xournal++ Setup - Windows 7 Legacy Edition (by Fouchane)
 
 set "ROOT_DIR=%~dp0"
 if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
@@ -8,18 +8,18 @@ if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
 set "XPP_DIR=%LOCALAPPDATA%\xournalpp"
 set "PLUGIN_DST=%XPP_DIR%\plugins\ColorShortcuts"
 set "SYS_PLUGIN_DST=%ProgramFiles%\Xournal++\share\xournalpp\plugins\ColorShortcuts"
-set "MOUSE_DIR=%LOCALAPPDATA%\xournalpp-dracula"
+set "MOUSE_DIR=%LOCALAPPDATA%\xournalpp-abyss"
 set "MOUSE_EXE=%MOUSE_DIR%\MouseSpeedToggle.exe"
 set "STARTUP_LNK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\XournalppMouseSpeed.lnk"
 
 :MAIN_MENU
 cls
 echo ============================================================================
-echo   Xournal++ Dracula Writing Setup - Windows 7 Legacy Edition (Offline)
+echo   ABYSS // Xournal++ Setup - Windows 7 Legacy Edition (Offline)
 echo   Author: Fouchane (https://github.com/fouchanee)
 echo ============================================================================
 echo.
-echo   [1] Install / Apply Dracula Setup (Config + Plugin + Mouse Hotkeys)
+echo   [1] Install / Apply Abyss Setup (Config + Alt Plugin + Mouse Hotkeys)
 echo   [2] Uninstall / Restore Defaults
 echo   [0] Exit
 echo.
@@ -73,17 +73,15 @@ if exist "%XPP_DIR%\settings.xml" (
 )
 
 echo.
-echo   Select your keyboard layout for ColorShortcuts:
-echo     [1] AZERTY (unshifted: twosuperior, &, eacute, ", ', (, -, egrave, _)
-echo     [2] QWERTY (unshifted: 1 - 9)
-echo     [3] QWERTY with Alt (^<Alt^>1 - ^<Alt^>9, safe for Text tool)
+echo   Select your keyboard layout for ColorShortcuts (Alt + left-hand cluster):
+echo     [1] AZERTY (Alt + A/Z/E/R and Q/S/D/F)
+echo     [2] QWERTY (Alt + Q/W/E/R and A/S/D/F)
 echo.
 set "LAY_CHOICE="
-set /p "LAY_CHOICE=  Choice [1/2/3] (default 1): "
+set /p "LAY_CHOICE=  Choice [1/2] (default 1): "
 
 set "LUA_SRC=%ROOT_DIR%\plugins\ColorShortcuts\main.azerty.lua"
 if "%LAY_CHOICE%"=="2" set "LUA_SRC=%ROOT_DIR%\plugins\ColorShortcuts\main.qwerty.lua"
-if "%LAY_CHOICE%"=="3" set "LUA_SRC=%ROOT_DIR%\plugins\ColorShortcuts\main.qwerty.alt.lua"
 
 if not exist "%PLUGIN_DST%" mkdir "%PLUGIN_DST%"
 copy /Y "%ROOT_DIR%\plugins\ColorShortcuts\plugin.ini" "%PLUGIN_DST%\plugin.ini" >nul
@@ -101,14 +99,14 @@ set /p "SYS_COPY=  Also copy plugin to Program Files (Admin) for older Xournal++
 if /I "%SYS_COPY%"=="y" call :COPY_PLUGIN_ADMIN
 
 echo.
-echo   [*] Applying Dracula settings.xml...
+echo   [*] Applying Abyss settings.xml...
 copy /Y "%ROOT_DIR%\config\settings.xml" "%XPP_DIR%\settings.xml" >nul
 if errorlevel 1 (
     echo   [X] Failed to copy settings.xml.
     pause
     goto MAIN_MENU
 )
-echo   [+] Applied Dracula settings.xml (#282a36 canvas, dark UI, BIG_PEN, F11 sidebar off)
+echo   [+] Applied Abyss settings.xml (#13141a plain canvas, dark UI, BIG_PEN, F11 sidebar off)
 
 echo.
 echo   [*] Setting up Mouse Speed Hotkeys (Ctrl+1 slow / Ctrl+2 normal)...
@@ -116,7 +114,7 @@ call :SETUP_MOUSE_TOOL
 
 echo.
 echo   ==========================================================================
-echo   [+] Windows 7 Dracula Setup complete!
+echo   [+] Windows 7 Abyss Setup complete!
 echo   ==========================================================================
 echo.
 pause
@@ -157,7 +155,7 @@ if not defined CSC_EXE (
 
 if not defined CSC_EXE (
     echo   [!] .NET Framework csc.exe was not found. Skipping MouseSpeedToggle compilation.
-    echo       You can still use Xournal++ with the Dracula theme and ColorShortcuts.
+    echo       You can still use Xournal++ with the Abyss theme and ColorShortcuts.
     goto :eof
 )
 
@@ -181,7 +179,7 @@ if /I not "%ADD_STARTUP%"=="n" (
     echo Set sc = sh.CreateShortcut("%STARTUP_LNK%") >> "%LNK_VBS%"
     echo sc.TargetPath = "%MOUSE_EXE%" >> "%LNK_VBS%"
     echo sc.WorkingDirectory = "%MOUSE_DIR%" >> "%LNK_VBS%"
-    echo sc.Description = "Xournal++ Mouse Speed Toggle (Ctrl+1 / Ctrl+2)" >> "%LNK_VBS%"
+    echo sc.Description = "Xournal++ Abyss Mouse Speed Toggle (Ctrl+1 / Ctrl+2)" >> "%LNK_VBS%"
     echo sc.Save >> "%LNK_VBS%"
     cscript //nologo "%LNK_VBS%"
     del /F /Q "%LNK_VBS%" >nul 2>&1

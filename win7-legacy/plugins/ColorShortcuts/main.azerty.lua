@@ -1,17 +1,29 @@
--- ColorShortcuts (AZERTY) for Xournal++
--- Dracula Color Palette quick-switching shortcuts
+-- ColorShortcuts (AZERTY) for Xournal++ Abyss Setup (Windows 7 Legacy)
+-- Conflict-free left-hand <Alt> color cluster + Zen tool/shape/thickness shortcuts
 -- Author: Fouchane (https://github.com/fouchanee)
 
 local colors = {
-  { name = "Dracula White",   key = "twosuperior", hex = 0xf8f8f2, cb = "colorWhite" },
-  { name = "Dracula Cyan",    key = "ampersand",   hex = 0x8be9fd, cb = "colorCyan" },
-  { name = "Dracula Yellow",  key = "eacute",      hex = 0xf1fa8c, cb = "colorYellow" },
-  { name = "Dracula Green",   key = "quotedbl",    hex = 0x50fa7b, cb = "colorGreen" },
-  { name = "Dracula Orange",  key = "apostrophe",  hex = 0xffb86c, cb = "colorOrange" },
-  { name = "Dracula Pink",    key = "parenleft",   hex = 0xff79c6, cb = "colorPink" },
-  { name = "Dracula Purple",  key = "minus",       hex = 0xbd93f9, cb = "colorPurple" },
-  { name = "Dracula Red",     key = "egrave",      hex = 0xff5555, cb = "colorRed" },
-  { name = "Dracula Comment", key = "underscore",  hex = 0x6272a4, cb = "colorComment" }
+  { name = "Abyss Chalk White",   key = "<Alt>a", hex = 0xe6edf3, cb = "color1" },
+  { name = "Abyss Electric Cyan", key = "<Alt>z", hex = 0x6ce5ff, cb = "color2" },
+  { name = "Abyss Mint Green",    key = "<Alt>e", hex = 0x56f09f, cb = "color3" },
+  { name = "Abyss Warm Gold",     key = "<Alt>r", hex = 0xffd479, cb = "color4" },
+  { name = "Abyss Soft Orange",   key = "<Alt>q", hex = 0xff9f5a, cb = "color5" },
+  { name = "Abyss Coral Red",     key = "<Alt>s", hex = 0xff6b6b, cb = "color6" },
+  { name = "Abyss Soft Purple",   key = "<Alt>d", hex = 0xc49bff, cb = "color7" },
+  { name = "Abyss Muted Gray",    key = "<Alt>f", hex = 0x6e7681, cb = "color8" }
+}
+
+local zenActions = {
+  { name = "Zen: Pen Tool",            key = "<Alt>c", action = "ACTION_TOOL_PEN",           cb = "zenToolPen" },
+  { name = "Zen: Text Tool",           key = "<Alt>t", action = "ACTION_TOOL_TEXT",          cb = "zenToolText" },
+  { name = "Zen: Select Rect",         key = "<Alt>x", action = "ACTION_TOOL_SELECT_RECT",   cb = "zenToolSelect" },
+  { name = "Zen: Line (Ruler)",        key = "<Alt>l", action = "ACTION_RULER",              cb = "zenShapeLine" },
+  { name = "Zen: Rectangle",           key = "<Alt>g", action = "ACTION_TOOL_DRAW_RECT",     cb = "zenShapeRect" },
+  { name = "Zen: Ellipse",             key = "<Alt>b", action = "ACTION_TOOL_DRAW_ELLIPSE",  cb = "zenShapeEllipse" },
+  { name = "Zen: Shape Recognizer",    key = "<Alt>h", action = "ACTION_SHAPE_RECOGNIZER",   cb = "zenShapeRecog" },
+  { name = "Zen: Pen Fine",            key = "<Alt>1", action = "ACTION_SIZE_FINE",          cb = "zenSizeFine" },
+  { name = "Zen: Pen Medium",          key = "<Alt>2", action = "ACTION_SIZE_MEDIUM",        cb = "zenSizeMedium" },
+  { name = "Zen: Pen Thick",           key = "<Alt>3", action = "ACTION_SIZE_THICK",         cb = "zenSizeThick" }
 }
 
 function initUi()
@@ -23,6 +35,17 @@ function initUi()
       ["menu"] = c.name,
       ["callback"] = c.cb,
       ["accelerator"] = c.key
+    })
+  end
+
+  for _, z in ipairs(zenActions) do
+    _G[z.cb] = function()
+      app.uiAction({ ["action"] = z.action })
+    end
+    app.registerUi({
+      ["menu"] = z.name,
+      ["callback"] = z.cb,
+      ["accelerator"] = z.key
     })
   end
 end

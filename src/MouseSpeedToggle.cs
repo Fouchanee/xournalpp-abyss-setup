@@ -1,5 +1,5 @@
 // MouseSpeedToggle.cs
-// Zero-dependency Win32 global hotkey & tray utility for Xournal++ Dracula Setup.
+// Zero-dependency Win32 global hotkey & tray utility for Xournal++ Abyss Setup.
 // Author: Fouchane (https://github.com/fouchanee)
 
 using System;
@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace XournalppDracula
+namespace XournalppAbyss
 {
     internal static class NativeMethods
     {
@@ -150,7 +150,7 @@ namespace XournalppDracula
 
             _trayIcon = new NotifyIcon();
             _trayIcon.Icon = SystemIcons.Application;
-            _trayIcon.Text = "Xournal++ Mouse Speed Toggle (Ctrl+1 / Ctrl+2)";
+            _trayIcon.Text = "Xournal++ Abyss Mouse Speed (Ctrl+1 / Ctrl+2)";
             _trayIcon.ContextMenuStrip = menu;
             _trayIcon.Visible = true;
         }
@@ -182,7 +182,7 @@ namespace XournalppDracula
             {
                 _trayIcon.ShowBalloonTip(
                     4000,
-                    "Xournal++ Mouse Speed Hotkey Conflict",
+                    "Xournal++ Abyss Mouse Speed Conflict",
                     "Could not register: " + string.Join(", ", conflicts.ToArray()) + ". Another app may be using it. Use the tray menu instead.",
                     ToolTipIcon.Warning
                 );
@@ -252,7 +252,7 @@ namespace XournalppDracula
             }
 
             bool createdNew;
-            using (var mutex = new Mutex(true, "Local\\XournalppDraculaMouseSpeedToggle", out createdNew))
+            using (var mutex = new Mutex(true, "Local\\XournalppAbyssMouseSpeedToggle", out createdNew))
             {
                 if (!createdNew)
                 {

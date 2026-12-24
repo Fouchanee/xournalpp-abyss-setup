@@ -1,14 +1,18 @@
 <#
 .SYNOPSIS
-    Safely backs up and patches Xournal++ settings.xml with Dracula theme and writing defaults.
+    Safely backs up and patches Xournal++ settings.xml with Abyss or Classic Light theme and mouse bindings.
 .DESCRIPTION
     Uses PowerShell [xml] DOM manipulation (never brittle string replacement).
-    Creates a timestamped backup before modifying settings.xml.
-    Supports -Restore to revert to the latest backup.
+    Fixes the blue page background bug by writing 6-digit #RRGGBB in pageTemplate
+    and matching ARGB integer in backgroundColor.
+    Configures Right-Click -> eraser (deleteStroke) and Middle-Click -> laserPointerPen (1.3.0+).
     Author: Fouchane (https://github.com/fouchanee)
 #>
 
 param(
+    [ValidateSet("Abyss", "Light", "")]
+    [string]$Theme = "",
+
     [switch]$Restore
 )
 
@@ -46,6 +50,15 @@ if ($Restore) {
     }
 }
 
+if ([string]::IsNullOrWhiteSpace($Theme)) {
+    Write-Host ""
+    Write-Host "  Select theme profile:" -ForegroundColor White
+    Write-Host "    [1] Abyss (Default Dark: #13141a canvas, dark UI, high-contrast palette)" -ForegroundColor Cyan
+    Write-Host "    [2] Classic Light (#ffffff canvas, light UI, high-contrast ink palette)" -ForegroundColor Cyan
+    $tChoice = Read-Host "  Choice [1/2] (default 1)"
+    $Theme = if ($tChoice -eq "2") { "Light" } else { "Abyss" }
+}
+
 if (-not (Test-Path -LiteralPath $configDir)) {
     New-Item -ItemType Directory -Path $configDir -Force | Out-Null
     Write-Log "Created Xournal++ config directory: $configDir" -Level INFO
@@ -71,13 +84,8 @@ function Set-XournalProperty {
     $node = $root.SelectSingleNode("property[@name='$Name']")
     if (-not $node) {
         $node = $Doc.CreateElement("property")
-        $nameAttr = $Doc.CreateAttribute("name")
-        $nameAttr.Value = $Name
-        $node.Attributes.Append($nameAttr) | Out-Null
-
-        $valAttr = $Doc.CreateAttribute("value")
-        $valAttr.Value = $Value
-        $node.Attributes.Append($valAttr) | Out-Null
+        $node.SetAttribute("name", $Name)
+        $node.SetAttribute("value", $Value)
         $root.AppendChild($node) | Out-Null
     } else {
         $node.SetAttribute("value", $Value)
@@ -96,32 +104,39 @@ function Get-XournalProperty {
 
 function Set-XournalDataAttribute {
     param(
+        [System.Xml.XmlElement]$ParentNode,
         [System.Xml.XmlDocument]$Doc,
-        [string]$DataName,
         [string]$AttrName,
         [string]$AttrType,
         [string]$AttrValue
     )
 
-    $root = $Doc.DocumentElement
-    $dataNode = $root.SelectSingleNode("data[@name='$DataName']")
-    if (-not $dataNode) {
-        $dataNode = $Doc.CreateElement("data")
-        $dataNode.SetAttribute("name", $DataName)
-        $root.AppendChild($dataNode) | Out-Null
-    }
-
-    $attrNode = $dataNode.SelectSingleNode("attribute[@name='$AttrName']")
+    $attrNode = $ParentNode.SelectSingleNode("attribute[@name='$AttrName']")
     if (-not $attrNode) {
         $attrNode = $Doc.CreateElement("attribute")
         $attrNode.SetAttribute("name", $AttrName)
         $attrNode.SetAttribute("type", $AttrType)
         $attrNode.SetAttribute("value", $AttrValue)
-        $dataNode.AppendChild($attrNode) | Out-Null
+        $ParentNode.AppendChild($attrNode) | Out-Null
     } else {
         $attrNode.SetAttribute("type", $AttrType)
         $attrNode.SetAttribute("value", $AttrValue)
     }
+}
+
+function Get-OrCreateDataNode {
+    param(
+        [System.Xml.XmlElement]$Parent,
+        [System.Xml.XmlDocument]$Doc,
+        [string]$Name
+    )
+    $node = $Parent.SelectSingleNode("data[@name='$Name']")
+    if (-not $node) {
+        $node = $Doc.CreateElement("data")
+        $node.SetAttribute("name", $Name)
+        $Parent.AppendChild($node) | Out-Null
+    }
+    return $node
 }
 
 $xmlDoc = $null
@@ -152,67 +167,116 @@ if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
         $xmlDoc = New-MinimalSettingsXml
     }
 } else {
-    Write-Log "No existing settings.xml found. Creating clean Dracula configuration..." -Level INFO
+    Write-Log "No existing settings.xml found. Creating clean $Theme configuration..." -Level INFO
     $xmlDoc = New-MinimalSettingsXml
 }
 
-# 1. Dark UI theme
-Set-XournalProperty -Doc $xmlDoc -Name "darkTheme" -Value "true"
+# Theme values
+if ($Theme -eq "Light") {
+    $pageHex6 = "#ffffff"
+    $backdropArgb = "4294178294"   # 0xFFF3F4F6 light neutral backdrop
+    $darkThemeVal = "false"
+    $themeVariantVal = "forceLight"
+    $penColorHex = "ff111827"
+} else {
+    $pageHex6 = "#13141a"
+    $backdropArgb = "4279440410"   # 0xFF13141A Abyss backdrop
+    $darkThemeVal = "true"
+    $themeVariantVal = "forceDark"
+    $penColorHex = "ffe6edf3"
+}
 
-# 2. Big pen icon cursor & highlight cursor position
+# 1. UI Theme
+Set-XournalProperty -Doc $xmlDoc -Name "darkTheme" -Value $darkThemeVal
+Set-XournalProperty -Doc $xmlDoc -Name "themeVariant" -Value $themeVariantVal
+
+# 2. Big pen cursor & NO yellow highlight circle
 Set-XournalProperty -Doc $xmlDoc -Name "cursorIcon" -Value "BIG_PEN"
-Set-XournalProperty -Doc $xmlDoc -Name "highlightPosition" -Value "true"
+Set-XournalProperty -Doc $xmlDoc -Name "stylusCursorType" -Value "big"
+Set-XournalProperty -Doc $xmlDoc -Name "highlightPosition" -Value "false"
 
-# 3. Dracula dark canvas background (#282a36) in pageTemplate
+# 3. Fix Blue Page Background Bug: use 6-digit #RRGGBB in pageTemplate + plain backgroundType
+Set-XournalProperty -Doc $xmlDoc -Name "backgroundColor" -Value $backdropArgb
 $existingTemplate = Get-XournalProperty -Doc $xmlDoc -Name "pageTemplate"
 if ([string]::IsNullOrWhiteSpace($existingTemplate)) {
-    $newTemplate = "xoj/template`ncopyLastPageSettings=false`nsize=595.275591x841.889764`nbackgroundType=lined`nbackgroundColor=#282a36ff`n"
+    $newTemplate = "xoj/template`ncopyLastPageSize=false`ncopyLastPageSettings=false`nsize=595.275591x841.889764`nbackgroundType=plain`nbackgroundColor=$pageHex6`n"
     Set-XournalProperty -Doc $xmlDoc -Name "pageTemplate" -Value $newTemplate
 } else {
     $lines = $existingTemplate -split "`r?`n"
     $updatedLines = New-Object System.Collections.Generic.List[string]
     $foundBgColor = $false
+    $foundBgType = $false
+    $foundCopyLast = $false
     foreach ($line in $lines) {
         if ($line -match '^backgroundColor=') {
-            $updatedLines.Add("backgroundColor=#282a36ff")
+            $updatedLines.Add("backgroundColor=$pageHex6")
             $foundBgColor = $true
+        } elseif ($line -match '^backgroundType=') {
+            $updatedLines.Add("backgroundType=plain")
+            $foundBgType = $true
+        } elseif ($line -match '^copyLastPageSettings=') {
+            $updatedLines.Add("copyLastPageSettings=false")
+            $foundCopyLast = $true
         } elseif ($line -ne "") {
             $updatedLines.Add($line)
         }
     }
-    if (-not $foundBgColor) {
-        $updatedLines.Add("backgroundColor=#282a36ff")
-    }
+    if (-not $foundCopyLast) { $updatedLines.Add("copyLastPageSettings=false") }
+    if (-not $foundBgType)   { $updatedLines.Add("backgroundType=plain") }
+    if (-not $foundBgColor)  { $updatedLines.Add("backgroundColor=$pageHex6") }
     Set-XournalProperty -Doc $xmlDoc -Name "pageTemplate" -Value (($updatedLines -join "`n") + "`n")
 }
 
-# 4. Disable showSidebar in Fullscreen (F11) view mode
-$fullscreenNode = $xmlDoc.DocumentElement.SelectSingleNode("data[@name='viewModeFullscreen']")
-if ($fullscreenNode) {
-    $sidebarAttr = $fullscreenNode.SelectSingleNode("attribute[@name='showSidebar']")
-    if ($sidebarAttr) {
-        $fullscreenNode.RemoveChild($sidebarAttr) | Out-Null
-    }
-}
-Set-XournalDataAttribute -Doc $xmlDoc -DataName "viewModeFullscreen" -AttrName "showSidebar" -AttrType "boolean" -AttrValue "false"
+# 4. Default Pen color inside <data name="tools"><data name="pen">
+$toolsNode = Get-OrCreateDataNode -Parent $xmlDoc.DocumentElement -Doc $xmlDoc -Name "tools"
+$penNode = Get-OrCreateDataNode -Parent $toolsNode -Doc $xmlDoc -Name "pen"
+Set-XournalDataAttribute -ParentNode $penNode -Doc $xmlDoc -AttrName "color" -AttrType "hex" -AttrValue $penColorHex
 
-# Also handle string property if present in older/newer versions
-$fsProp = Get-XournalProperty -Doc $xmlDoc -Name "viewModes"
-if ($fsProp -and $fsProp -match 'fullscreen') {
-    $fsProp = $fsProp -replace 'showSidebar=true', 'showSidebar=false'
-    Set-XournalProperty -Doc $xmlDoc -Name "viewModes" -Value $fsProp
+# 5. Disable showSidebar in Fullscreen (F11) view mode
+Set-XournalProperty -Doc $xmlDoc -Name "fullscreenViewModeAttributes" -Value "goFullscren,showToolbar"
+$fsDataNode = Get-OrCreateDataNode -Parent $xmlDoc.DocumentElement -Doc $xmlDoc -Name "viewModeFullscreen"
+Set-XournalDataAttribute -ParentNode $fsDataNode -Doc $xmlDoc -AttrName "showSidebar" -AttrType "boolean" -AttrValue "false"
+
+# 6. Upgraded Mouse Bindings in <data name="buttonConfig">
+$buttonConfig = Get-OrCreateDataNode -Parent $xmlDoc.DocumentElement -Doc $xmlDoc -Name "buttonConfig"
+
+# Right Click -> Eraser (deleteStroke)
+$rightBtn = Get-OrCreateDataNode -Parent $buttonConfig -Doc $xmlDoc -Name "right"
+Set-XournalDataAttribute -ParentNode $rightBtn -Doc $xmlDoc -AttrName "tool" -AttrType "string" -AttrValue "eraser"
+Set-XournalDataAttribute -ParentNode $rightBtn -Doc $xmlDoc -AttrName "eraserMode" -AttrType "string" -AttrValue "deleteStroke"
+Set-XournalDataAttribute -ParentNode $rightBtn -Doc $xmlDoc -AttrName "size" -AttrType "string" -AttrValue "none"
+
+# Middle Click -> laserPointerPen on Xournal++ 1.3.0+, else safe default (hand)
+$xppInfo = Find-XournalppInstallation
+$supportsLaser = $false
+if ($xppInfo.Installed -and $xppInfo.Version) {
+    try {
+        $parsedVer = [version](($xppInfo.Version -split '[-+ ]')[0])
+        if ($parsedVer -ge [version]"1.3.0") {
+            $supportsLaser = $true
+        }
+    } catch {}
 }
 
-# 5. Auto-enable ColorShortcuts in enabled plugins list
+$middleBtn = Get-OrCreateDataNode -Parent $buttonConfig -Doc $xmlDoc -Name "middle"
+if ($supportsLaser) {
+    Set-XournalDataAttribute -ParentNode $middleBtn -Doc $xmlDoc -AttrName "tool" -AttrType "string" -AttrValue "laserPointerPen"
+    Set-XournalDataAttribute -ParentNode $middleBtn -Doc $xmlDoc -AttrName "size" -AttrType "string" -AttrValue "none"
+    Write-Log "Configured Middle Click -> laserPointerPen (Xournal++ $($xppInfo.Version))." -Level INFO
+} else {
+    Set-XournalDataAttribute -ParentNode $middleBtn -Doc $xmlDoc -AttrName "tool" -AttrType "string" -AttrValue "hand"
+    Set-XournalDataAttribute -ParentNode $middleBtn -Doc $xmlDoc -AttrName "size" -AttrType "string" -AttrValue "none"
+    Write-Log "Xournal++ < 1.3.0 or version undetected; keeping Middle Click as 'hand' tool." -Level WARN
+}
+
+# 7. Auto-enable ColorShortcuts cleanly
 $enabledPlugins = Get-XournalProperty -Doc $xmlDoc -Name "pluginEnabled"
 if ([string]::IsNullOrWhiteSpace($enabledPlugins)) {
     Set-XournalProperty -Doc $xmlDoc -Name "pluginEnabled" -Value "ColorShortcuts"
 } else {
-    $pluginList = $enabledPlugins -split "[,;`r`n]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
-    if ($pluginList -notcontains "ColorShortcuts") {
-        $pluginList += "ColorShortcuts"
-        Set-XournalProperty -Doc $xmlDoc -Name "pluginEnabled" -Value ($pluginList -join "`n")
-    }
+    $pluginList = @($enabledPlugins -split "[,;`r`n]+" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" -and $_ -notmatch 'ColorShortcuts' })
+    $pluginList += "ColorShortcuts"
+    Set-XournalProperty -Doc $xmlDoc -Name "pluginEnabled" -Value ($pluginList -join "`n")
 }
 
 # Save cleanly with UTF-8 (no BOM)
@@ -225,7 +289,7 @@ try {
     $writer = [System.Xml.XmlWriter]::Create($settingsPath, $writerSettings)
     $xmlDoc.Save($writer)
     $writer.Close()
-    Write-Log "Successfully patched settings.xml with Dracula theme, big pen cursor, F11 sidebar off, and ColorShortcuts enabled." -Level OK
+    Write-Log "Applied '$Theme' theme ($pageHex6 plain canvas, highlightPosition=false, right-click deleteStroke, F11 sidebar off)." -Level OK
     exit 0
 } catch {
     Write-Log "Failed to write settings.xml: $($_.Exception.Message)" -Level ERROR

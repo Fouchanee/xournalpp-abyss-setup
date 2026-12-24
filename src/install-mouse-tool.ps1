@@ -15,7 +15,7 @@ param(
 
 . (Join-Path $PSScriptRoot "common.ps1")
 
-$appDir = Join-Path $env:LOCALAPPDATA "xournalpp-dracula"
+$appDir = Join-Path $env:LOCALAPPDATA "xournalpp-abyss"
 $exePath = Join-Path $appDir "MouseSpeedToggle.exe"
 $iniPath = Join-Path $appDir "mouse_speed.ini"
 $startupShortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\XournalppMouseSpeed.lnk"
@@ -161,7 +161,7 @@ if ($startupChoice -notmatch '^[Nn]') {
         $shortcut = $shell.CreateShortcut($startupShortcut)
         $shortcut.TargetPath = $exePath
         $shortcut.WorkingDirectory = $appDir
-        $shortcut.Description = "Xournal++ Mouse Speed Hotkey Toggle (Ctrl+1 / Ctrl+2)"
+        $shortcut.Description = "Xournal++ Abyss Mouse Speed Hotkey Toggle (Ctrl+1 / Ctrl+2)"
         $shortcut.Save()
         Write-Log "Added Startup shortcut: $startupShortcut" -Level OK
     } catch {

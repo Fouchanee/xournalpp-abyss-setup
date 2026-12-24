@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <settings>
   <property name="darkTheme" value="true"/>
+  <property name="themeVariant" value="forceDark"/>
   <property name="cursorIcon" value="BIG_PEN"/>
-  <property name="highlightPosition" value="true"/>
-  <property name="penColor" value="#f8f8f2ff"/>
+  <property name="stylusCursorType" value="big"/>
+  <property name="highlightPosition" value="false"/>
+  <property name="backgroundColor" value="4279440410"/>
+  <property name="fullscreenViewModeAttributes" value="goFullscren,showToolbar"/>
   <property name="pluginEnabled" value="ColorShortcuts"/>
-  <property name="pageTemplate" value="xoj/template&#10;copyLastPageSettings=false&#10;size=595.275591x841.889764&#10;backgroundType=lined&#10;backgroundColor=#282a36ff&#10;"/>
+  <property name="pageTemplate" value="xoj/template&#10;copyLastPageSize=false&#10;copyLastPageSettings=false&#10;size=595.275591x841.889764&#10;backgroundType=plain&#10;backgroundColor=#13141a&#10;"/>
   <data name="viewModeFullscreen">
     <attribute name="showSidebar" type="boolean" value="false"/>
   </data>
   <data name="tools">
-    <attribute name="pen" type="string" value="color=#f8f8f2ff;"/>
+    <data name="pen">
+      <attribute name="color" type="hex" value="ffe6edf3"/>
+    </data>
+  </data>
+  <data name="buttonConfig">
+    <data name="middle">
+      <attribute name="size" type="string" value="none"/>
+      <attribute name="tool" type="string" value="hand"/>
+    </data>
+    <data name="right">
+      <attribute name="eraserMode" type="string" value="deleteStroke"/>
+      <attribute name="size" type="string" value="none"/>
+      <attribute name="tool" type="string" value="eraser"/>
+    </data>
   </data>
 </settings>

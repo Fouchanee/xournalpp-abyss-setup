@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Prints diagnostics and troubleshooting info for xournalpp-dracula-setup.
+    Prints diagnostics and troubleshooting info for xournalpp-abyss-setup.
 .DESCRIPTION
     Reports Windows version, architecture, PowerShell version, Admin status,
     Xournal++ path/version, winget status, .NET csc.exe path, plugin status,
@@ -18,11 +18,11 @@ $csc = Find-CscPath
 $userPluginIni = Join-Path $env:LOCALAPPDATA "xournalpp\plugins\ColorShortcuts\plugin.ini"
 $userPluginLua = Join-Path $env:LOCALAPPDATA "xournalpp\plugins\ColorShortcuts\main.lua"
 $settingsPath = Join-Path $env:LOCALAPPDATA "xournalpp\settings.xml"
-$mouseExe = Join-Path $env:LOCALAPPDATA "xournalpp-dracula\MouseSpeedToggle.exe"
+$mouseExe = Join-Path $env:LOCALAPPDATA "xournalpp-abyss\MouseSpeedToggle.exe"
 $mouseRunning = Get-Process -Name "MouseSpeedToggle" -ErrorAction SilentlyContinue
 
 Write-Host ""
-Write-Host "  ================ Diagnostics & Troubleshooting ================" -ForegroundColor Magenta
+Write-Host "  ================ ABYSS // Diagnostics ================" -ForegroundColor Cyan
 Write-Host ("  {0,-24} : {1}" -f "Windows Version", $envInfo.WindowsVersion)
 Write-Host ("  {0,-24} : {1}" -f "Architecture", $envInfo.Architecture)
 Write-Host ("  {0,-24} : {1}" -f "PowerShell Version", $envInfo.PowerShellVersion)
@@ -41,5 +41,5 @@ Write-Host ("  {0,-24} : {1}" -f "ColorShortcuts Plugin", ((Test-Path -LiteralPa
 Write-Host ("  {0,-24} : {1}" -f "MouseSpeedToggle.exe", (Test-Path -LiteralPath $mouseExe))
 Write-Host ("  {0,-24} : {1}" -f "MouseSpeedToggle Active", [bool]$mouseRunning)
 Write-Host ("  {0,-24} : {1}" -f "Log File", $script:LogFile)
-Write-Host "  ===============================================================" -ForegroundColor Magenta
+Write-Host "  ========================================================" -ForegroundColor Cyan
 Write-Host ""

@@ -68,7 +68,7 @@ $releasesPageUrl = "https://github.com/xournalpp/xournalpp/releases/latest"
 
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $headers = @{ "User-Agent" = "xournalpp-dracula-setup" }
+    $headers = @{ "User-Agent" = "xournalpp-abyss-setup" }
     $release = Invoke-RestMethod -Uri "https://api.github.com/repos/xournalpp/xournalpp/releases/latest" -Headers $headers -TimeoutSec 25
 
     $exeAssets = $release.assets | Where-Object {

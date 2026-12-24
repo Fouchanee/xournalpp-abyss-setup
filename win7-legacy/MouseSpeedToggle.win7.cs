@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace XournalppDraculaWin7
+namespace XournalppAbyssWin7
 {
     internal static class NativeMethods
     {
@@ -174,7 +174,7 @@ namespace XournalppDraculaWin7
 
             _trayIcon = new NotifyIcon();
             _trayIcon.Icon = SystemIcons.Application;
-            _trayIcon.Text = "Xournal++ Mouse Speed (Ctrl+1 / Ctrl+2)";
+            _trayIcon.Text = "Xournal++ Abyss Mouse Speed (Ctrl+1 / Ctrl+2)";
             _trayIcon.ContextMenuStrip = menu;
             _trayIcon.Visible = true;
         }
@@ -221,7 +221,7 @@ namespace XournalppDraculaWin7
             {
                 _trayIcon.ShowBalloonTip(
                     4000,
-                    "Xournal++ Mouse Speed Hotkey Conflict",
+                    "Xournal++ Abyss Mouse Speed Conflict",
                     "Could not register: " + string.Join(", ", conflicts.ToArray()) + ". Use the system tray menu instead.",
                     ToolTipIcon.Warning
                 );
@@ -291,7 +291,7 @@ namespace XournalppDraculaWin7
             }
 
             bool createdNew;
-            using (Mutex mutex = new Mutex(true, "Local\\XournalppDraculaWin7MouseSpeed", out createdNew))
+            using (Mutex mutex = new Mutex(true, "Local\\XournalppAbyssWin7MouseSpeed", out createdNew))
             {
                 if (!createdNew)
                 {

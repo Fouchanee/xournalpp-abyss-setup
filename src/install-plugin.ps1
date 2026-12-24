@@ -1,10 +1,9 @@
 ﻿<#
 .SYNOPSIS
-    Installs or removes the ColorShortcuts Lua plugin for Xournal++.
+    Installs or removes the ColorShortcuts Lua plugin for Xournal++ (Abyss & Classic Light).
 .DESCRIPTION
-    Supports AZERTY and QWERTY layouts, plus optional <Alt> modifier for Text tool compatibility.
-    Installs to %LOCALAPPDATA%\xournalpp\plugins\ColorShortcuts by default, with an
-    Admin-elevated fallback to Program Files if requested.
+    Supports AZERTY and QWERTY left-hand <Alt> clusters plus Zen tool/shape/thickness shortcuts.
+    Matches the selected theme palette (Abyss or Classic Light).
     Author: Fouchane (https://github.com/fouchanee)
 #>
 
@@ -12,8 +11,8 @@ param(
     [ValidateSet("AZERTY", "QWERTY", "")]
     [string]$Layout = "",
 
-    [ValidateSet("Unshifted", "Alt", "")]
-    [string]$Modifier = "",
+    [ValidateSet("Abyss", "Light", "")]
+    [string]$Theme = "",
 
     [switch]$Uninstall
 )
@@ -61,20 +60,20 @@ if (-not (Test-Path -LiteralPath $iniSrc)) {
 
 if ([string]::IsNullOrWhiteSpace($Layout)) {
     Write-Host ""
-    Write-Host "  Select your keyboard layout:" -ForegroundColor White
-    Write-Host "    [1] AZERTY (French: ², &, `", ', (, -, è, _)" -ForegroundColor Cyan
-    Write-Host "    [2] QWERTY (US/Intl: 1 - 9)" -ForegroundColor Cyan
+    Write-Host "  Select your keyboard layout (conflict-free <Alt> left-hand cluster):" -ForegroundColor White
+    Write-Host "    [1] AZERTY (Alt + A/Z/E/R & Q/S/D/F)" -ForegroundColor Cyan
+    Write-Host "    [2] QWERTY (Alt + Q/W/E/R & A/S/D/F)" -ForegroundColor Cyan
     $lChoice = Read-Host "  Choice [1/2] (default 1)"
     $Layout = if ($lChoice -eq "2") { "QWERTY" } else { "AZERTY" }
 }
 
-if ([string]::IsNullOrWhiteSpace($Modifier)) {
+if ([string]::IsNullOrWhiteSpace($Theme)) {
     Write-Host ""
-    Write-Host "  Select shortcut key mode:" -ForegroundColor White
-    Write-Host "    [1] Unshifted single keys (fastest for pen/handwriting; may trigger while typing in Text tool)" -ForegroundColor Cyan
-    Write-Host "    [2] <Alt> + key (safe for Text tool typing)" -ForegroundColor Cyan
-    $mChoice = Read-Host "  Choice [1/2] (default 1)"
-    $Modifier = if ($mChoice -eq "2") { "Alt" } else { "Unshifted" }
+    Write-Host "  Select palette theme to match your canvas:" -ForegroundColor White
+    Write-Host "    [1] Abyss (8 high-contrast colors for #13141a dark canvas)" -ForegroundColor Cyan
+    Write-Host "    [2] Classic Light (8 high-contrast inks for #ffffff white paper)" -ForegroundColor Cyan
+    $tChoice = Read-Host "  Choice [1/2] (default 1)"
+    $Theme = if ($tChoice -eq "2") { "Light" } else { "Abyss" }
 }
 
 $luaSrc = if ($Layout -eq "QWERTY") {
@@ -89,10 +88,12 @@ if (-not (Test-Path -LiteralPath $luaSrc)) {
 }
 
 $luaContent = Get-Content -LiteralPath $luaSrc -Raw -Encoding UTF8
-if ($Modifier -eq "Alt") {
-    $luaContent = $luaContent -replace 'key\s*=\s*"([^"<][^"]*)"', 'key = "<Alt>$1"'
-    $luaContent = $luaContent -replace '\["accelerator"\]\s*=\s*"([^"<][^"]*)"', '["accelerator"] = "<Alt>$1"'
-    Write-Log "Configured <Alt> modifier for Text tool compatibility." -Level INFO
+
+# Set active palette inside main.lua
+if ($Theme -eq "Light") {
+    $luaContent = $luaContent -replace 'local activeTheme = "abyss"', 'local activeTheme = "light"'
+} else {
+    $luaContent = $luaContent -replace 'local activeTheme = "light"', 'local activeTheme = "abyss"'
 }
 
 try {
@@ -103,7 +104,7 @@ try {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText((Join-Path $userPluginDir "main.lua"), $luaContent, $utf8NoBom)
 
-    Write-Log "Installed ColorShortcuts ($Layout, $Modifier) to: $userPluginDir" -Level OK
+    Write-Log "Installed ColorShortcuts ($Layout, $Theme palette, <Alt> Zen shortcuts) to: $userPluginDir" -Level OK
 } catch {
     Write-Log "Failed to install plugin to ${userPluginDir}: $($_.Exception.Message)" -Level ERROR
     exit 1
@@ -111,7 +112,7 @@ try {
 
 # Offer Program Files fallback if needed
 Write-Host ""
-Write-Host "  Note: Most modern Xournal++ builds load plugins from %LOCALAPPDATA%." -ForegroundColor DarkGray
+Write-Host "  Note: Modern Xournal++ builds load plugins from %LOCALAPPDATA%." -ForegroundColor DarkGray
 $sysChoice = Read-Host "  Also copy to Program Files (Admin) in case your version ignores user plugins? [y/N]"
 if ($sysChoice -match '^[Yy]') {
     $tempPluginStage = Join-Path $env:TEMP "ColorShortcuts_stage"

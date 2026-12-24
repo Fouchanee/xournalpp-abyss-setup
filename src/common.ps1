@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Shared utilities for xournalpp-dracula-setup.
+    Shared utilities for xournalpp-abyss-setup.
 .DESCRIPTION
     Provides logging, Windows/environment detection, Xournal++ discovery,
     process checks, and .NET compiler discovery.
@@ -9,7 +9,7 @@
 
 Set-StrictMode -Version Latest
 
-$script:LogFile = Join-Path $env:TEMP "xournalpp_dracula_setup.log"
+$script:LogFile = Join-Path $env:TEMP "xournalpp_abyss_setup.log"
 
 function Write-Log {
     param(
