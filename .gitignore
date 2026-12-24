@@ -4,10 +4,11 @@
 *.bak
 *.bak.*
 
-# Compiled binaries
+# Compiled binaries & release archives
 *.exe
 *.dll
 *.pdb
+*.zip
 
 # Local config
 mouse_speed.ini

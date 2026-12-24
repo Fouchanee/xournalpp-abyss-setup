@@ -31,6 +31,10 @@ A zero-bloat, resilient Windows setup toolkit that transforms **Xournal++** into
 
 > **Note:** Administrator privileges are **not** required unless you opt to copy the plugin into `Program Files`.
 
+### Windows 7 Legacy Edition
+
+Need an **offline-friendly** setup for **Windows 7** (`cmd.exe` + `.NET 3.5 / 4.x`, no `winget` or PowerShell 5.1 required)? Grab the **`v1.0-win7-legacy`** pack from [Releases](https://github.com/fouchanee/xournalpp-dracula-setup/releases/tag/v1.0-win7-legacy) or see [`win7-legacy/README-WIN7.md`](win7-legacy/README-WIN7.md).
+
 ---
 
 ## Dracula Color Keymap
