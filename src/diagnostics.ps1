@@ -3,8 +3,8 @@
     Prints diagnostics and troubleshooting info for xournalpp-abyss-setup.
 .DESCRIPTION
     Reports Windows version, architecture, PowerShell version, Admin status,
-    Xournal++ path/version, winget status, .NET csc.exe path, plugin status,
-    and MouseSpeedToggle status.
+    Xournal++ path/version, winget status, .NET csc.exe path, AutoHotkey v2 status,
+    plugin status, and MouseSpeedToggle status.
     Author: Fouchane (https://github.com/fouchanee)
 #>
 
@@ -20,6 +20,13 @@ $userPluginLua = Join-Path $env:LOCALAPPDATA "xournalpp\plugins\ColorShortcuts\m
 $settingsPath = Join-Path $env:LOCALAPPDATA "xournalpp\settings.xml"
 $mouseExe = Join-Path $env:LOCALAPPDATA "xournalpp-abyss\MouseSpeedToggle.exe"
 $mouseRunning = Get-Process -Name "MouseSpeedToggle" -ErrorAction SilentlyContinue
+$ahkScript = Join-Path $env:LOCALAPPDATA "xournalpp-abyss\xournalpp_abyss_hotkeys.ahk"
+
+$ahkExe = @(
+    "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe",
+    "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey32.exe",
+    "$env:LOCALAPPDATA\Programs\AutoHotkey\v2\AutoHotkey64.exe"
+) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 
 Write-Host ""
 Write-Host "  ================ ABYSS // Diagnostics ================" -ForegroundColor Cyan
@@ -36,6 +43,8 @@ if ($xpp.Installed) {
 }
 Write-Host ("  {0,-24} : {1}" -f "winget Status", $(if ($winget) { "Available ($($winget.Source))" } else { "Not found" }))
 Write-Host ("  {0,-24} : {1}" -f ".NET csc.exe Path", $(if ($csc) { $csc } else { "Not found" }))
+Write-Host ("  {0,-24} : {1}" -f "AutoHotkey v2", $(if ($ahkExe) { $ahkExe } else { "Not found" }))
+Write-Host ("  {0,-24} : {1}" -f "AHK Bridge Script", (Test-Path -LiteralPath $ahkScript))
 Write-Host ("  {0,-24} : {1}" -f "settings.xml Exists", (Test-Path -LiteralPath $settingsPath))
 Write-Host ("  {0,-24} : {1}" -f "ColorShortcuts Plugin", ((Test-Path -LiteralPath $userPluginIni) -and (Test-Path -LiteralPath $userPluginLua)))
 Write-Host ("  {0,-24} : {1}" -f "MouseSpeedToggle.exe", (Test-Path -LiteralPath $mouseExe))

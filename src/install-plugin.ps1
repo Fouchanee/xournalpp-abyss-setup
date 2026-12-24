@@ -2,15 +2,12 @@
 .SYNOPSIS
     Installs or removes the ColorShortcuts Lua plugin for Xournal++ (Abyss & Classic Light).
 .DESCRIPTION
-    Supports AZERTY and QWERTY left-hand <Alt> clusters plus Zen tool/shape/thickness shortcuts.
-    Matches the selected theme palette (Abyss or Classic Light).
+    Installs main.lua with hidden internal chords (<Primary><Shift><Alt>...) paired with
+    the AutoHotkey v2 bridge. Matches the selected theme palette (Abyss or Classic Light).
     Author: Fouchane (https://github.com/fouchanee)
 #>
 
 param(
-    [ValidateSet("AZERTY", "QWERTY", "")]
-    [string]$Layout = "",
-
     [ValidateSet("Abyss", "Light", "")]
     [string]$Theme = "",
 
@@ -52,19 +49,11 @@ if ($Uninstall) {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $pluginSrcDir = Join-Path $repoRoot "plugins\ColorShortcuts"
 $iniSrc = Join-Path $pluginSrcDir "plugin.ini"
+$luaSrc = Join-Path $pluginSrcDir "main.lua"
 
-if (-not (Test-Path -LiteralPath $iniSrc)) {
-    Write-Log "Missing plugin.ini at $iniSrc" -Level ERROR
+if (-not (Test-Path -LiteralPath $iniSrc) -or -not (Test-Path -LiteralPath $luaSrc)) {
+    Write-Log "Missing plugin.ini or main.lua in $pluginSrcDir" -Level ERROR
     exit 1
-}
-
-if ([string]::IsNullOrWhiteSpace($Layout)) {
-    Write-Host ""
-    Write-Host "  Select your keyboard layout (conflict-free <Alt> left-hand cluster):" -ForegroundColor White
-    Write-Host "    [1] AZERTY (Alt + A/Z/E/R & Q/S/D/F)" -ForegroundColor Cyan
-    Write-Host "    [2] QWERTY (Alt + Q/W/E/R & A/S/D/F)" -ForegroundColor Cyan
-    $lChoice = Read-Host "  Choice [1/2] (default 1)"
-    $Layout = if ($lChoice -eq "2") { "QWERTY" } else { "AZERTY" }
 }
 
 if ([string]::IsNullOrWhiteSpace($Theme)) {
@@ -76,20 +65,7 @@ if ([string]::IsNullOrWhiteSpace($Theme)) {
     $Theme = if ($tChoice -eq "2") { "Light" } else { "Abyss" }
 }
 
-$luaSrc = if ($Layout -eq "QWERTY") {
-    Join-Path $pluginSrcDir "main.qwerty.lua"
-} else {
-    Join-Path $pluginSrcDir "main.azerty.lua"
-}
-
-if (-not (Test-Path -LiteralPath $luaSrc)) {
-    Write-Log "Missing Lua script at $luaSrc" -Level ERROR
-    exit 1
-}
-
 $luaContent = Get-Content -LiteralPath $luaSrc -Raw -Encoding UTF8
-
-# Set active palette inside main.lua
 if ($Theme -eq "Light") {
     $luaContent = $luaContent -replace 'local activeTheme = "abyss"', 'local activeTheme = "light"'
 } else {
@@ -104,7 +80,7 @@ try {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText((Join-Path $userPluginDir "main.lua"), $luaContent, $utf8NoBom)
 
-    Write-Log "Installed ColorShortcuts ($Layout, $Theme palette, <Alt> Zen shortcuts) to: $userPluginDir" -Level OK
+    Write-Log "Installed ColorShortcuts ($Theme palette, hidden chords) to: $userPluginDir" -Level OK
 } catch {
     Write-Log "Failed to install plugin to ${userPluginDir}: $($_.Exception.Message)" -Level ERROR
     exit 1

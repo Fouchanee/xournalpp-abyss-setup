@@ -55,10 +55,10 @@ echo %FG_CYAN%  ^|%RST%   %FG_CYAN%ABYSS // Xournal++ Setup%RST%                
 echo %FG_CYAN%  ^|%RST%   %FG_MUTED%Author: Fouchane (https://github.com/fouchanee)%RST%                       %FG_CYAN%^|%RST%
 echo %FG_CYAN%  +========================================================================+%RST%
 echo.
-echo   %FG_PURPLE%[1]%RST% %FG_WHITE%All-in-One Setup%RST% %FG_MUTED%(Install + Abyss/Light Theme + Alt Plugin + Mouse)%RST%
+echo   %FG_PURPLE%[1]%RST% %FG_WHITE%All-in-One Setup%RST% %FG_MUTED%(Choose Abyss or Classic Light)%RST%
 echo   %FG_PURPLE%[2]%RST% %FG_WHITE%Install / Update Xournal++%RST%
-echo   %FG_PURPLE%[3]%RST% %FG_WHITE%Apply Theme ^& Mouse Bindings%RST% %FG_MUTED%(Abyss or Classic Light + Backup)%RST%
-echo   %FG_PURPLE%[4]%RST% %FG_WHITE%Install Alt Color ^& Zen Shortcuts Plugin%RST% %FG_MUTED%(AZERTY / QWERTY)%RST%
+echo   %FG_PURPLE%[3]%RST% %FG_WHITE%Apply Theme ^& Mouse Bindings%RST% %FG_MUTED%(Abyss / Classic Light)%RST%
+echo   %FG_PURPLE%[4]%RST% %FG_WHITE%Install AutoHotkey v2 + Color ^& Zen Shortcuts Plugin%RST% %FG_MUTED%(AZERTY / QWERTY)%RST%
 echo   %FG_PURPLE%[5]%RST% %FG_WHITE%Install / Configure Mouse Speed Hotkeys%RST% %FG_MUTED%(Ctrl+1 Slow / Ctrl+2 Normal)%RST%
 echo   %FG_PURPLE%[6]%RST% %FG_WHITE%Uninstall / Restore Defaults%RST%
 echo   %FG_PURPLE%[7]%RST% %FG_WHITE%Diagnostics ^& Troubleshooting%RST%
@@ -99,6 +99,7 @@ if errorlevel 1 (
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\configure-xournalpp.ps1" -Theme %THEME_VAL%
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-plugin.ps1" -Theme %THEME_VAL%
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-hotkeys.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-mouse-tool.ps1"
 echo.
 echo   %FG_GREEN%[OK] All-in-One Setup finished. Log saved to: %LOG_FILE%%RST%
@@ -125,6 +126,7 @@ goto MENU
 :INSTALL_PLUGIN
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-plugin.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-hotkeys.ps1"
 echo.
 pause
 goto MENU
@@ -142,11 +144,12 @@ goto MENU
 :UNINSTALL
 echo.
 echo   %FG_GOLD%[!] This will restore your latest settings.xml backup, remove ColorShortcuts,%RST%
-echo   %FG_GOLD%    stop/remove MouseSpeedToggle, and restore your original Windows pointer speed.%RST%
+echo   %FG_GOLD%    stop/remove AutoHotkey v2 bridge and MouseSpeedToggle, and restore pointer speed.%RST%
 set /p "CONFIRM_UN=  Are you sure? [y/N]: "
 if /I not "%CONFIRM_UN%"=="y" goto MENU
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\configure-xournalpp.ps1" -Restore
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-plugin.ps1" -Uninstall
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-hotkeys.ps1" -Uninstall
 powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC_DIR%\install-mouse-tool.ps1" -Uninstall
 echo.
 echo   %FG_GREEN%[OK] Uninstall / Restore complete.%RST%
