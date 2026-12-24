@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings>
+  <property name="darkTheme" value="true"/>
+  <property name="cursorIcon" value="BIG_PEN"/>
+  <property name="highlightPosition" value="true"/>
+  <property name="penColor" value="#f8f8f2ff"/>
+  <property name="pluginEnabled" value="ColorShortcuts"/>
+  <property name="pageTemplate" value="xoj/template&#10;copyLastPageSettings=false&#10;size=595.275591x841.889764&#10;backgroundType=lined&#10;backgroundColor=#282a36ff&#10;"/>
+  <data name="viewModeFullscreen">
+    <attribute name="showSidebar" type="boolean" value="false"/>
+  </data>
+  <data name="tools">
+    <attribute name="pen" type="string" value="color=#f8f8f2ff;"/>
+  </data>
+</settings>
