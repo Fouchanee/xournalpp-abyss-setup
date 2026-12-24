@@ -1,0 +1,14 @@
+# Logs & temp files
+*.log
+*.tmp
+*.bak
+*.bak.*
+
+# Compiled binaries
+*.exe
+*.dll
+*.pdb
+
+# Local config
+mouse_speed.ini
+settings.xml
