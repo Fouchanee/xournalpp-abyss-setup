@@ -27,17 +27,65 @@ local palettes = {
   }
 }
 
+local drawingTypes = {
+  "tool-draw-line",
+  "tool-draw-rectangle",
+  "tool-draw-ellipse",
+  "tool-draw-arrow",
+  "tool-draw-double-arrow",
+  "tool-draw-coordinate-system",
+  "tool-draw-spline",
+  "tool-draw-shape-recognizer"
+}
+
+local function clearAllDrawingTypes(exceptAction)
+  if type(app.changeActionState) ~= "function" then
+    return
+  end
+  for _, act in ipairs(drawingTypes) do
+    if act ~= exceptAction then
+      pcall(app.changeActionState, act, false)
+    end
+  end
+end
+
+local function selectCleanPen()
+  clearAllDrawingTypes()
+  if type(app.changeActionState) == "function" and app.C and app.C.Tool_pen then
+    pcall(app.changeActionState, "select-tool", app.C.Tool_pen)
+  else
+    app.uiAction({ ["action"] = "ACTION_TOOL_PEN" })
+  end
+end
+
+local function toggleShapeModifier(stateAction, fallbackAction)
+  if type(app.changeActionState) == "function" and type(app.getActionState) == "function" then
+    local isActive = false
+    local ok, val = pcall(app.getActionState, stateAction)
+    if ok and val == true then
+      isActive = true
+    end
+    clearAllDrawingTypes(stateAction)
+    if app.C and app.C.Tool_pen then
+      pcall(app.changeActionState, "select-tool", app.C.Tool_pen)
+    end
+    pcall(app.changeActionState, stateAction, not isActive)
+  else
+    app.uiAction({ ["action"] = fallbackAction })
+  end
+end
+
 local zenActions = {
-  { name = "Zen: Pen Tool",         key = "<Primary><Shift>F9",  action = "ACTION_TOOL_PEN",          cb = "zenToolPen" },
-  { name = "Zen: Text Tool",        key = "<Primary><Shift>F10", action = "ACTION_TOOL_TEXT",         cb = "zenToolText" },
-  { name = "Zen: Select Rect",      key = "<Primary><Shift>F11", action = "ACTION_TOOL_SELECT_RECT",  cb = "zenToolSelect" },
-  { name = "Zen: Line (Ruler)",     key = "<Primary><Shift>l",   action = "ACTION_RULER",             cb = "zenShapeLine" },
-  { name = "Zen: Rectangle",        key = "<Primary><Shift>g",   action = "ACTION_TOOL_DRAW_RECT",    cb = "zenShapeRect" },
-  { name = "Zen: Ellipse",          key = "<Primary><Shift>b",   action = "ACTION_TOOL_DRAW_ELLIPSE", cb = "zenShapeEllipse" },
-  { name = "Zen: Shape Recognizer", key = "<Primary><Shift>h",   action = "ACTION_SHAPE_RECOGNIZER",  cb = "zenShapeRecog" },
-  { name = "Zen: Pen Fine",         key = "<Primary><Shift>u",   action = "ACTION_SIZE_FINE",         cb = "zenSizeFine" },
-  { name = "Zen: Pen Medium",       key = "<Primary><Shift>i",   action = "ACTION_SIZE_MEDIUM",       cb = "zenSizeMedium" },
-  { name = "Zen: Pen Thick",        key = "<Primary><Shift>o",   action = "ACTION_SIZE_THICK",        cb = "zenSizeThick" }
+  { name = "Zen: Pen Tool",         key = "<Primary><Shift>F9",  fn = selectCleanPen,                                                                               cb = "zenToolPen" },
+  { name = "Zen: Text Tool",        key = "<Primary><Shift>F10", action = "ACTION_TOOL_TEXT",                                                                     cb = "zenToolText" },
+  { name = "Zen: Select Rect",      key = "<Primary><Shift>F11", action = "ACTION_TOOL_SELECT_RECT",                                                              cb = "zenToolSelect" },
+  { name = "Zen: Line (Ruler)",     key = "<Primary><Shift>l",   fn = function() toggleShapeModifier("tool-draw-line", "ACTION_RULER") end,                         cb = "zenShapeLine" },
+  { name = "Zen: Rectangle",        key = "<Primary><Shift>g",   fn = function() toggleShapeModifier("tool-draw-rectangle", "ACTION_TOOL_DRAW_RECT") end,           cb = "zenShapeRect" },
+  { name = "Zen: Ellipse",          key = "<Primary><Shift>b",   fn = function() toggleShapeModifier("tool-draw-ellipse", "ACTION_TOOL_DRAW_ELLIPSE") end,          cb = "zenShapeEllipse" },
+  { name = "Zen: Shape Recognizer", key = "<Primary><Shift>h",   fn = function() toggleShapeModifier("tool-draw-shape-recognizer", "ACTION_SHAPE_RECOGNIZER") end,  cb = "zenShapeRecog" },
+  { name = "Zen: Pen Fine",         key = "<Primary><Shift>u",   action = "ACTION_SIZE_FINE",                                                                     cb = "zenSizeFine" },
+  { name = "Zen: Pen Medium",       key = "<Primary><Shift>i",   action = "ACTION_SIZE_MEDIUM",                                                                   cb = "zenSizeMedium" },
+  { name = "Zen: Pen Thick",        key = "<Primary><Shift>o",   action = "ACTION_SIZE_THICK",                                                                    cb = "zenSizeThick" }
 }
 
 function initUi()
@@ -54,8 +102,12 @@ function initUi()
   end
 
   for _, z in ipairs(zenActions) do
-    _G[z.cb] = function()
-      app.uiAction({ ["action"] = z.action })
+    if z.fn then
+      _G[z.cb] = z.fn
+    else
+      _G[z.cb] = function()
+        app.uiAction({ ["action"] = z.action })
+      end
     end
     app.registerUi({
       ["menu"] = z.name,
