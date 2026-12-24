@@ -91,11 +91,16 @@ function Find-XournalppInstallation {
             $entries = Get-ItemProperty $root -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like "*Xournal++*" }
             foreach ($entry in $entries) {
                 if ($entry.InstallLocation) {
-                    $candidates.Add((Join-Path $entry.InstallLocation "bin\xournalpp.exe"))
-                    $candidates.Add((Join-Path $entry.InstallLocation "xournalpp.exe"))
+                    $loc = "$($entry.InstallLocation)".Trim('"', "'", ' ')
+                    if (-not [string]::IsNullOrWhiteSpace($loc)) {
+                        try {
+                            $candidates.Add((Join-Path $loc "bin\xournalpp.exe"))
+                            $candidates.Add((Join-Path $loc "xournalpp.exe"))
+                        } catch {}
+                    }
                 }
                 if ($entry.DisplayIcon) {
-                    $iconPath = ($entry.DisplayIcon -split ",")[0].Trim('"')
+                    $iconPath = ($entry.DisplayIcon -split ",")[0].Trim('"', "'", ' ')
                     if ($iconPath -like "*xournalpp.exe") {
                         $candidates.Add($iconPath)
                     }

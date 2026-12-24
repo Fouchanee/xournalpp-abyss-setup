@@ -2,8 +2,9 @@
 .SYNOPSIS
     Installs or removes the ColorShortcuts Lua plugin for Xournal++ (Abyss & Classic Light).
 .DESCRIPTION
-    Installs main.lua with hidden internal chords (<Primary><Shift><Alt>...) paired with
-    the AutoHotkey v2 bridge. Matches the selected theme palette (Abyss or Classic Light).
+    Installs main.lua with Alt-free internal chords (<Primary><Shift>...) paired with
+    the AutoHotkey v2 bridge. Defaults to %LOCALAPPDATA%\xournalpp\plugins\ColorShortcuts
+    only on Xournal++ 1.3.x+ (removing any duplicate in Program Files to avoid double loading).
     Author: Fouchane (https://github.com/fouchanee)
 #>
 
@@ -22,6 +23,16 @@ $systemPluginDir = if ($xppInfo.Installed) {
     Join-Path $xppInfo.InstallDir "share\xournalpp\plugins\ColorShortcuts"
 } else {
     "$env:ProgramFiles\Xournal++\share\xournalpp\plugins\ColorShortcuts"
+}
+
+$isModern13Plus = $false
+if ($xppInfo.Installed -and $xppInfo.Version) {
+    try {
+        $parsedVer = [version](($xppInfo.Version -split '[-+ ]')[0])
+        if ($parsedVer -ge [version]"1.3.0") {
+            $isModern13Plus = $true
+        }
+    } catch {}
 }
 
 if ($Uninstall) {
@@ -80,41 +91,57 @@ try {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText((Join-Path $userPluginDir "main.lua"), $luaContent, $utf8NoBom)
 
-    Write-Log "Installed ColorShortcuts ($Theme palette, hidden chords) to: $userPluginDir" -Level OK
+    Write-Log "Installed ColorShortcuts ($Theme palette, Alt-free chords) to: $userPluginDir" -Level OK
 } catch {
     Write-Log "Failed to install plugin to ${userPluginDir}: $($_.Exception.Message)" -Level ERROR
     exit 1
 }
 
-# Offer Program Files fallback if needed
-Write-Host ""
-Write-Host "  Note: Modern Xournal++ builds load plugins from %LOCALAPPDATA%." -ForegroundColor DarkGray
-$sysChoice = Read-Host "  Also copy to Program Files (Admin) in case your version ignores user plugins? [y/N]"
-if ($sysChoice -match '^[Yy]') {
-    $tempPluginStage = Join-Path $env:TEMP "ColorShortcuts_stage"
-    New-Item -ItemType Directory -Path $tempPluginStage -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $userPluginDir "plugin.ini") -Destination (Join-Path $tempPluginStage "plugin.ini") -Force
-    Copy-Item -LiteralPath (Join-Path $userPluginDir "main.lua") -Destination (Join-Path $tempPluginStage "main.lua") -Force
-
-    if (Test-IsAdmin) {
-        New-Item -ItemType Directory -Path $systemPluginDir -Force | Out-Null
-        Copy-Item -Path (Join-Path $tempPluginStage "*") -Destination $systemPluginDir -Force
-        Write-Log "Copied ColorShortcuts to system plugins: $systemPluginDir" -Level OK
-    } else {
-        Write-Log "Requesting Administrator elevation to copy plugin to $systemPluginDir..." -Level INFO
-        $cmd = "New-Item -ItemType Directory -Path '$systemPluginDir' -Force | Out-Null; Copy-Item -Path '$tempPluginStage\*' -Destination '$systemPluginDir' -Force"
+# Remove any old duplicate in system plugins on Xournal++ 1.3.x+ to prevent double loading
+if ($isModern13Plus -and (Test-Path -LiteralPath $systemPluginDir)) {
+    Write-Log "Detected duplicate ColorShortcuts in $systemPluginDir (Xournal++ 1.3+ loads both)." -Level WARN
+    try {
+        Remove-Item -LiteralPath $systemPluginDir -Recurse -Force -ErrorAction Stop
+        Write-Log "Removed duplicate system plugin directory: $systemPluginDir" -Level OK
+    } catch {
+        Write-Log "Could not remove duplicate $systemPluginDir without Admin. Requesting elevation..." -Level INFO
         try {
-            Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`"" -Wait
-            if (Test-Path -LiteralPath (Join-Path $systemPluginDir "main.lua")) {
-                Write-Log "Copied ColorShortcuts to system plugins: $systemPluginDir" -Level OK
-            } else {
-                Write-Log "System plugin copy did not complete." -Level WARN
+            Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"Remove-Item -LiteralPath '$systemPluginDir' -Recurse -Force`"" -Wait
+            if (-not (Test-Path -LiteralPath $systemPluginDir)) {
+                Write-Log "Removed duplicate system plugin directory." -Level OK
             }
         } catch {
-            Write-Log "Elevation cancelled or failed: $($_.Exception.Message)" -Level WARN
+            Write-Log "Please manually delete $systemPluginDir to avoid duplicate plugin loading." -Level WARN
         }
     }
-    Remove-Item -LiteralPath $tempPluginStage -Recurse -Force -ErrorAction SilentlyContinue
+} elseif (-not $isModern13Plus) {
+    Write-Host ""
+    Write-Host "  Note: Older Xournal++ builds may ignore %LOCALAPPDATA% plugins." -ForegroundColor DarkGray
+    $sysChoice = Read-Host "  Also copy to Program Files (Admin) if your version ignores user plugins? [y/N]"
+    if ($sysChoice -match '^[Yy]') {
+        $tempPluginStage = Join-Path $env:TEMP "ColorShortcuts_stage"
+        New-Item -ItemType Directory -Path $tempPluginStage -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $userPluginDir "plugin.ini") -Destination (Join-Path $tempPluginStage "plugin.ini") -Force
+        Copy-Item -LiteralPath (Join-Path $userPluginDir "main.lua") -Destination (Join-Path $tempPluginStage "main.lua") -Force
+
+        if (Test-IsAdmin) {
+            New-Item -ItemType Directory -Path $systemPluginDir -Force | Out-Null
+            Copy-Item -Path (Join-Path $tempPluginStage "*") -Destination $systemPluginDir -Force
+            Write-Log "Copied ColorShortcuts to system plugins: $systemPluginDir" -Level OK
+        } else {
+            Write-Log "Requesting Administrator elevation to copy plugin to $systemPluginDir..." -Level INFO
+            $cmd = "New-Item -ItemType Directory -Path '$systemPluginDir' -Force | Out-Null; Copy-Item -Path '$tempPluginStage\*' -Destination '$systemPluginDir' -Force"
+            try {
+                Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`"" -Wait
+                if (Test-Path -LiteralPath (Join-Path $systemPluginDir "main.lua")) {
+                    Write-Log "Copied ColorShortcuts to system plugins: $systemPluginDir" -Level OK
+                }
+            } catch {
+                Write-Log "Elevation cancelled or failed: $($_.Exception.Message)" -Level WARN
+            }
+        }
+        Remove-Item -LiteralPath $tempPluginStage -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 exit 0
